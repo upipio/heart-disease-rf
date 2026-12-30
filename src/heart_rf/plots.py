@@ -79,7 +79,7 @@ def plot_model_comparison(results_df: pd.DataFrame, out_path: Path) -> None:
     clean = results_df[results_df["experiment"] == "clean_split"].copy()
     clean = clean.sort_values("roc_auc", ascending=True)
 
-    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.2), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.6), sharey=True)
     y = np.arange(len(clean))
 
     axes[0].barh(y - 0.18, clean["accuracy"], height=0.35, label="Accuracy", color="#3b82f6")
@@ -91,7 +91,7 @@ def plot_model_comparison(results_df: pd.DataFrame, out_path: Path) -> None:
     axes[0].set_xlim(0, 1.0)
     axes[0].set_xlabel("Score")
     axes[0].set_title("Accuracy vs. Balanced Accuracy", fontweight="bold")
-    axes[0].legend(loc="lower right", fontsize=8.5)
+    axes[0].legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, frameon=False, fontsize=8.5)
 
     axes[1].barh(y - 0.18, clean["roc_auc"], height=0.35, label="Test ROC-AUC", color="#8b5cf6")
     axes[1].barh(y + 0.18, clean["recall_yes"], height=0.35, label="Recall (Yes)", color="#f59e0b")
@@ -99,7 +99,7 @@ def plot_model_comparison(results_df: pd.DataFrame, out_path: Path) -> None:
     axes[1].set_xlim(0, 1.0)
     axes[1].set_xlabel("Score")
     axes[1].set_title("ROC-AUC and Positive Recall", fontweight="bold")
-    axes[1].legend(loc="lower right", fontsize=8.5)
+    axes[1].legend(loc="upper center", bbox_to_anchor=(0.5, -0.14), ncol=2, frameon=False, fontsize=8.5)
 
     fig.suptitle("Hold-Out Test Performance Across Nine Classifiers (Clean Split)", fontweight="bold", y=1.01)
     fig.tight_layout()
@@ -128,7 +128,7 @@ def plot_confusion_matrices(results_df: pd.DataFrame, out_path: Path) -> None:
             yticklabels=["True No", "True Yes"],
         )
         ax.set_title(
-            f"{title}\nAcc={row['accuracy']:.3f} | BalAcc={row['balanced_accuracy']:.3f}",
+            f"{title}\nAcc={row['accuracy']:.4f} | BalAcc={row['balanced_accuracy']:.4f}",
             fontsize=10,
             fontweight="bold",
         )
