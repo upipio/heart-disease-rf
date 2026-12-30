@@ -5,6 +5,7 @@ abstract: "Reproducible comparison of Random Forest and tabular classifiers on t
 type: software
 authors:
   - given-names: "Luthfi"
+    family-names: "Paundra"
     alias: "upipio"
     email: "luthfipaundra01@gmail.com"
 repository-code: "https://github.com/upipio/heart-disease-rf"
