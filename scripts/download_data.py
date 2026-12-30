@@ -6,10 +6,12 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import http.client
 import io
 import os
 import stat
 import sys
+import time
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -60,6 +62,23 @@ def verify_all(expected: dict[str, str]) -> list[tuple[str, str]]:
     return bad
 
 
+def fetch_bytes(url: str, attempts: int = 3) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                if resp.status != 200:
+                    raise RuntimeError(f"Unexpected HTTP status: {resp.status}")
+                return resp.read()
+        except (OSError, http.client.HTTPException) as err:
+            if attempt == attempts:
+                raise
+            wait = 5 * attempt
+            print(f"Attempt {attempt} failed ({err}); retrying in {wait}s ...", flush=True)
+            time.sleep(wait)
+    raise RuntimeError("Download failed after retries")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--verify-only", action="store_true", help="Only verify files without downloading")
@@ -76,11 +95,7 @@ def main() -> None:
             if dest.exists():
                 set_writable(dest)
             print(f"Downloading {src['name']} from {src['url']} ...", flush=True)
-            req = urllib.request.Request(src["url"], headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                if resp.status != 200:
-                    raise RuntimeError(f"Unexpected HTTP status: {resp.status}")
-                payload = resp.read()
+            payload = fetch_bytes(src["url"])
             if src["archive_type"] == "zip":
                 with zipfile.ZipFile(io.BytesIO(payload)) as zf:
                     csvs = [m for m in zf.namelist() if m.lower().endswith(".csv")]

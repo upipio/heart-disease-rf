@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import shutil
 import subprocess
 import sys
 
@@ -11,7 +12,8 @@ import sys
 def main() -> None:
     env = dict(os.environ)
     env["QUARTO_PYTHON"] = sys.executable
-    subprocess.run(["quarto", "render", "reports/report.qmd"], check=True, env=env)
+    quarto_bin = shutil.which("quarto") or "quarto"
+    subprocess.run([quarto_bin, "render", "reports/report.qmd", *sys.argv[1:]], check=True, env=env)
 
 
 if __name__ == "__main__":

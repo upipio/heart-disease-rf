@@ -1,7 +1,7 @@
 ---
 title: "Heart Disease Risk Classification with Random Forest and Tabular Baselines"
 subtitle: "Comparing Pre-Split Oversampling Against Leak-Free Pipelines on an Imbalanced Clinical Dataset"
-author: "Luthfi"
+author: "Luthfi Paundra"
 date: today
 format:
   html:
@@ -21,6 +21,14 @@ jupyter: python3
 ---
 
 ```{python}
+#| tags: [parameters]
+# Override without editing the report:
+#   pixi run quarto render reports/report.qmd -P metrics_dir:results/metrics -P figures_dir:results/figures
+metrics_dir = "results/metrics"
+figures_dir = "results/figures"
+```
+
+```{python}
 #| label: setup
 import json
 import sys
@@ -36,9 +44,10 @@ import xgboost
 from IPython.display import Markdown, display
 
 ROOT = Path.cwd().parent if Path.cwd().name == "reports" else Path.cwd()
-summary = json.loads((ROOT / "results/metrics/split_summary.json").read_text(encoding="utf-8"))
-results_df = pd.read_csv(ROOT / "results/metrics/model_results.csv")
-stats_df = pd.read_csv(ROOT / "results/metrics/feature_stats.csv")
+m_dir = ROOT / metrics_dir
+summary = json.loads((m_dir / "split_summary.json").read_text(encoding="utf-8"))
+results_df = pd.read_csv(m_dir / "model_results.csv")
+stats_df = pd.read_csv(m_dir / "feature_stats.csv")
 
 ds = summary["dataset"]
 pre = summary["presplit_overlap"]
@@ -46,7 +55,6 @@ cln = summary["clean_overlap"]
 
 presplit_tuned = results_df[results_df["model"] == "RF (Pre-Split Oversampled, Tuned)"].iloc[0]
 clean_rf = results_df[results_df["model"] == "Random Forest (Default)"].iloc[0]
-clean_rf_over = results_df[results_df["model"] == "Random Forest (Train-Only Oversampled)"].iloc[0]
 clean_sub = results_df[results_df["experiment"] == "clean_split"]
 best_auc_row = clean_sub.loc[clean_sub["roc_auc"].idxmax()]
 ```
@@ -63,9 +71,9 @@ All tables, numbers, and plots below are generated from the raw CSV when `pixi r
 ```{python}
 #| label: summary-text
 text = rf"""
-Running both setups side by side produces a sharp gap. When minority rows are oversampled before splitting, **{pre['overlap_positive_test_rows']:,} out of {pre['n_test'] // 2:,} positive test rows ({pre['overlap_positive_test_pct']:.2f}%)** are exact copies of rows already present in `X_train` (@tbl-overlap). Random Forest scores **{presplit_tuned['accuracy']*100:.2f}% accuracy** and **{presplit_tuned['recall_yes']*100:.2f}% positive recall** on that split (@fig-oversampling).
+Running both setups side by side produces a sharp gap. When minority rows are oversampled before splitting, **{pre['overlap_positive_test_rows']:,} out of {pre['n_positive_test']:,} positive test rows ({pre['overlap_positive_test_pct']:.2f}%)** are exact copies of rows already present in `X_train` (@tbl-overlap). Random Forest scores **{presplit_tuned['accuracy']*100:.2f}% accuracy** and **{presplit_tuned['recall_yes']*100:.2f}% positive recall** on that split (@fig-oversampling).
 
-Once preprocessing and oversampling move strictly after the split (`{cln['overlap_test_rows']}` overlapping test rows), test performance drops to chance level across all nine models (@tbl-benchmark, @fig-benchmark). Hold-out ROC-AUC falls between **{clean_sub['roc_auc'].min():.4f}** and **{clean_sub['roc_auc'].max():.4f}** (highest: {best_auc_row['model']} at **{best_auc_row['roc_auc']:.4f}**), and Balanced Accuracy stays between **{clean_sub['balanced_accuracy'].min():.4f}** and **{clean_sub['balanced_accuracy'].max():.4f}**. Default Random Forest still reports **{clean_rf['accuracy']*100:.2f}% accuracy**, but only because it predicts `"No"` for every test case (`Recall Yes = {clean_rf['recall_yes']:.4f}`), matching `DummyClassifier` (@fig-cm). Checking individual features explains why: the highest symmetric univariate ROC-AUC among the 9 numeric columns is **{summary['max_numeric_univariate_auc']:.4f}**, and the largest Cramér's V among the 11 categorical columns is **{summary['max_categorical_cramers_v']:.4f}** (smallest raw $p$-value = `{summary['min_categorical_p_value']:.4f}`, above the Bonferroni cutoff $\alpha = 0.05/11 = 0.0045$).
+Once preprocessing and oversampling move strictly after the split (`{cln['overlap_test_rows']}` overlapping test rows), test performance drops to chance level across all nine models (@tbl-benchmark, @fig-benchmark). Hold-out ROC-AUC falls between **{clean_sub['roc_auc'].min():.4f}** and **{clean_sub['roc_auc'].max():.4f}** (highest: {best_auc_row['model']} at **{best_auc_row['roc_auc']:.4f}**), and Balanced Accuracy stays between **{clean_sub['balanced_accuracy'].min():.4f}** and **{clean_sub['balanced_accuracy'].max():.4f}**. Default Random Forest still reports **{clean_rf['accuracy']*100:.2f}% accuracy**, but only because it predicts `"No"` for every test case (`Recall Yes = {clean_rf['recall_yes']:.4f}`), matching `DummyClassifier` (@fig-cm). Checking individual features explains why: the highest symmetric univariate ROC-AUC among the 9 numeric columns is **{summary['max_numeric_univariate_auc']:.4f}**, and the largest Cramér's V among the 11 categorical columns is **{summary['max_categorical_cramers_v']:.4f}** (smallest raw $p$-value = `{summary['min_categorical_p_value']:.4f}`, above the Bonferroni cutoff $\alpha = 0.05/11 = 0.0045$). A positive-control test in `tests/test_pipeline.py` confirms that the same clean pipeline achieves `ROC-AUC > 0.90` when run on a synthetic dataset with real feature-target signal.
 """
 display(Markdown(text))
 ```
@@ -87,8 +95,8 @@ display(Markdown(prov))
 
 Every seed, split ratio, CV fold count, feature list, and model setting is stored in `config/config.yaml`.
 
-- **Pre-split oversampling setup (`presplit_oversampling`):** Drops missing values in all columns except `Alcohol Consumption`, encodes and imputes on the full table, oversamples the minority class (`Yes`) with replacement to match `No`, and then runs a 70/30 stratified split. I included this setup specifically to measure how much duplicate row overlap inflates Random Forest metrics.
-- **Clean split setup (`clean_split`):** Runs an 80/20 stratified split first (`random_state=42`). Imputation, scaling, one-hot encoding, and ordinal encoding (`Low < Medium < High`; missing `Alcohol Consumption` mapped to `"None"` below `"Low"`) all sit inside a scikit-learn `ColumnTransformer` + `Pipeline` fit only on `X_train`. Each of the nine models is evaluated with 5-fold stratified CV on `X_train` and tested once on `X_test`. For the train-only oversampled Random Forest, oversampling runs inside each training fold only.
+- **Pre-split oversampling setup (`presplit_oversampling`):** Drops missing values in all columns except `Alcohol Consumption`, encodes and imputes on the full table, oversamples the minority class (`Yes`) with replacement to match `No`, and then runs a 70/30 stratified split. This setup measures how much duplicate row overlap inflates Random Forest metrics.
+- **Clean split setup (`clean_split`):** Runs an 80/20 stratified split first (`random_state=42`). Imputation, scaling, one-hot encoding, and ordinal encoding (`Low < Medium < High`; missing `Alcohol Consumption` mapped to `"None"` below `"Low"`) sit inside a scikit-learn `ColumnTransformer` + `Pipeline` fit only on `X_train`. Each of the nine models is evaluated with 5-fold stratified CV on `X_train` and tested once on `X_test`. For the train-only oversampled Random Forest, oversampling runs inside each training fold only.
 - **Feature statistics:** Every numeric column is scored by symmetric univariate ROC-AUC and $|r|$ against the binary target. Every categorical column is tested with a $\chi^2$ contingency test and Cramér's V.
 
 ## Results
@@ -104,16 +112,16 @@ pd.DataFrame(
             "Setup": "Pre-Split Oversampling",
             "Train Rows": pre["n_train"],
             "Test Rows": pre["n_test"],
+            "Positive Test Rows": pre["n_positive_test"],
             "Shared Test Rows": pre["overlap_test_rows"],
-            "Shared Test (%)": round(pre["overlap_test_pct"], 2),
             "Shared Positive Test (%)": round(pre["overlap_positive_test_pct"], 2),
         },
         {
             "Setup": "Clean 80/20 Split",
             "Train Rows": cln["n_train"],
             "Test Rows": cln["n_test"],
+            "Positive Test Rows": cln["n_positive_test"],
             "Shared Test Rows": cln["overlap_test_rows"],
-            "Shared Test (%)": round(cln["overlap_test_pct"], 2),
             "Shared Positive Test (%)": round(cln["overlap_positive_test_pct"], 2),
         },
     ]
@@ -195,6 +203,10 @@ cat_df.round(4)
 1. Oversampling before `train_test_split` copies nearly 95% of positive test samples into the training set. Random Forest memorizes those rows and jumps to `97.44%` accuracy even when no real signal exists.
 2. On an 80/20 target, raw accuracy alone hides a broken classifier. Default Random Forest, Logistic Regression, and XGBoost all hit `~80.0%` accuracy by predicting `"No"` for every patient (`0%` recall on `Yes`).
 3. Checking univariate ROC-AUC and Cramér's V early shows that `oktayrdeki/heart-disease` behaves like synthetic noise, so further model tuning on this table will not produce a clinically useful predictor.
+
+## AI Usage Statement
+
+Gemini was used as a support tool for initial repository scaffolding, Pixi and GitHub Actions setup, test drafting, and English wording edits. I ran, checked, and verified all code, tests, experimental outputs, and interpretations in this report and take full responsibility for its contents.
 
 ## Software Versions
 
