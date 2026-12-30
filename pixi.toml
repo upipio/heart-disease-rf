@@ -1,0 +1,31 @@
+[workspace]
+authors = ["upipio <luthfipaundra01@gmail.com>"]
+channels = ["conda-forge"]
+name = "heart-disease-rf"
+platforms = ["linux-64"]
+version = "0.1.0"
+
+[dependencies]
+python = ">=3.11,<3.13"
+numpy = ">=2.5.5,<3"
+pandas = ">=3.1.2,<4"
+scikit-learn = ">=1.10.0,<2"
+xgboost = ">=3.4.2,<4"
+matplotlib = ">=3.11.2,<4"
+seaborn = ">=0.13.2,<0.14"
+pyyaml = ">=6.0.5,<7"
+pytest = ">=9.2.0,<10"
+scipy = ">=1.18.1,<2"
+quarto = ">=1.11.10,<2"
+ipykernel = ">=7.4.0,<8"
+nbclient = ">=0.11.0,<0.12"
+nbformat = ">=5.11.1,<6"
+tabulate = ">=0.10.0,<0.11"
+
+[tasks]
+check = { cmd = "python --version && quarto --version", description = "Print Python and Quarto versions" }
+download = { cmd = "python scripts/download_data.py", description = "Download raw dataset, check SHA-256, and lock read-only" }
+test = { cmd = "pytest -v", depends-on = ["download"], description = "Run pipeline and split unit tests" }
+train = { cmd = "python scripts/run_experiments.py", depends-on = ["download"], description = "Run model experiments, feature stats, and plot generation" }
+report = { cmd = "python scripts/render_report.py", depends-on = ["train"], description = "Render HTML report with Quarto" }
+reproduce = { depends-on = ["download", "test", "train", "report"], description = "Run the full pipeline from raw data to final report" }

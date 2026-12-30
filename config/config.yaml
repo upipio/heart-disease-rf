@@ -1,0 +1,58 @@
+project:
+  name: heart-disease-rf
+  random_state: 42
+
+data:
+  url: "https://www.kaggle.com/api/v1/datasets/download/oktayrdeki/heart-disease"
+  raw_path: "data/raw/heart_disease.csv"
+  expected_sha256: "976a5729633b503a782a8778812fd0c2114f9e35bb2c798ba5efa6477e4efdab"
+  target_col: "Heart Disease Status"
+  positive_label: "Yes"
+
+splits:
+  clean_test_size: 0.2
+  presplit_test_size: 0.3
+  cv_folds: 5
+
+models:
+  rf_n_estimators: 200
+  rf_tuned_n_estimators: 300
+  rf_tuned_max_depth: 50
+  knn_neighbors: 5
+  xgb_n_estimators: 200
+  xgb_max_depth: 5
+  xgb_learning_rate: 0.05
+
+features:
+  numeric:
+    - "Age"
+    - "Blood Pressure"
+    - "Cholesterol Level"
+    - "BMI"
+    - "Sleep Hours"
+    - "Triglyceride Level"
+    - "Fasting Blood Sugar"
+    - "CRP Level"
+    - "Homocysteine Level"
+  nominal:
+    - "Gender"
+    - "Smoking"
+    - "Family Heart Disease"
+    - "Diabetes"
+    - "High Blood Pressure"
+    - "Low HDL Cholesterol"
+    - "High LDL Cholesterol"
+  ordinal:
+    - "Exercise Habits"
+    - "Stress Level"
+    - "Sugar Consumption"
+  ordinal_order:
+    - "Low"
+    - "Medium"
+    - "High"
+  alcohol_col: "Alcohol Consumption"
+  alcohol_order:
+    - "None"
+    - "Low"
+    - "Medium"
+    - "High"

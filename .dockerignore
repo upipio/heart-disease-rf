@@ -1,0 +1,12 @@
+.git/
+.pixi/
+__pycache__/
+.pytest_cache/
+data/raw/*.csv
+data/raw/*.zip
+data/processed/
+results/
+reports/*.html
+reports/*.pdf
+containers/*.tar.gz
+containers/*.sif
