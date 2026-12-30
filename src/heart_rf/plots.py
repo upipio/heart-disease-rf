@@ -57,16 +57,11 @@ def plot_oversampling_effect(results_df: pd.DataFrame, out_path: Path) -> None:
     ax.set_xticks(x)
     ax.set_xticklabels(
         [
-            "RF (Pre-Split
-Oversampled)",
-            "RF (Train-Only
-Oversampled)",
-            "RF (Class
-Balanced)",
-            "RF
-(Default)",
-            "Dummy
-(All 'No')",
+            "RF (Pre-Split\nOversampled)",
+            "RF (Train-Only\nOversampled)",
+            "RF (Class\nBalanced)",
+            "RF\n(Default)",
+            "Dummy\n(All 'No')",
         ],
         fontsize=9,
     )
@@ -132,7 +127,11 @@ def plot_confusion_matrices(results_df: pd.DataFrame, out_path: Path) -> None:
             xticklabels=["Pred No", "Pred Yes"],
             yticklabels=["True No", "True Yes"],
         )
-        ax.set_title(f"{title}\nAcc={row['accuracy']:.3f} | BalAcc={row['balanced_accuracy']:.3f}", fontsize=10, fontweight="bold")
+        ax.set_title(
+            f"{title}\nAcc={row['accuracy']:.3f} | BalAcc={row['balanced_accuracy']:.3f}",
+            fontsize=10,
+            fontweight="bold",
+        )
 
     fig.tight_layout()
     fig.savefig(out_path, dpi=200)
