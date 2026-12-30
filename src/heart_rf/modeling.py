@@ -69,6 +69,8 @@ def count_split_overlap(
     return {
         "n_train": int(len(X_train)),
         "n_test": int(len(X_test)),
+        "n_positive_test": int(pos_mask.sum()),
+        "n_negative_test": int(neg_mask.sum()),
         "overlap_test_rows": int(shared.sum()),
         "overlap_test_pct": float(shared.mean() * 100.0),
         "overlap_positive_test_rows": int(shared[pos_mask].sum()),

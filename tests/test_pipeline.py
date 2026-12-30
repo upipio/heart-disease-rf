@@ -1,4 +1,4 @@
-"""Unit tests for preprocessing, split isolation, and determinism."""
+"""Unit tests for preprocessing, split isolation, positive-control learning, and determinism."""
 
 from __future__ import annotations
 
@@ -16,6 +16,7 @@ from heart_rf.modeling import (
     build_preprocessor,
     count_split_overlap,
     oversample_minority,
+    run_clean_models,
     run_presplit_oversampling,
 )
 
@@ -85,6 +86,35 @@ def test_train_only_oversampling_has_zero_test_overlap() -> None:
     assert overlap["overlap_test_rows"] == 0
 
 
+def test_clean_pipeline_learns_synthetic_signal() -> None:
+    """Positive control: confirm clean pipeline achieves high ROC-AUC when real signal exists."""
+    cfg = load_config(ROOT / "config/config.yaml")
+    cfg = {
+        **cfg,
+        "splits": {**cfg["splits"], "cv_folds": 3},
+        "models": {
+            **cfg["models"],
+            "rf_n_estimators": 50,
+            "rf_tuned_n_estimators": 50,
+            "xgb_n_estimators": 50,
+        },
+    }
+    df = _sample_df(n=500, seed=7)
+    score = (
+        0.08 * (df["Age"] - 50.0)
+        + 0.06 * (df["Blood Pressure"] - 150.0)
+        + np.where(df["Smoking"] == "Yes", 1.8, -1.8)
+    )
+    threshold = np.quantile(score, 0.80)
+    df["Heart Disease Status"] = np.where(score >= threshold, "Yes", "No")
+
+    results, overlap = run_clean_models(df, cfg)
+    by_model = {r["model"]: r for r in results}
+    assert overlap["overlap_test_rows"] == 0
+    assert by_model["Logistic Regression"]["roc_auc"] > 0.90
+    assert by_model["Random Forest (Default)"]["roc_auc"] > 0.90
+
+
 def test_raw_data_loads_and_presplit_run_is_deterministic() -> None:
     cfg = load_config(ROOT / "config/config.yaml")
     raw_path = ROOT / cfg["data"]["raw_path"]
@@ -96,5 +126,6 @@ def test_raw_data_loads_and_presplit_run_is_deterministic() -> None:
     res1, ov1 = run_presplit_oversampling(df, cfg)
     res2, ov2 = run_presplit_oversampling(df, cfg)
     assert ov1["overlap_positive_test_pct"] > 50.0
+    assert ov1["n_positive_test"] > 0
     assert res1[0]["accuracy"] == res2[0]["accuracy"]
     assert res1[0]["roc_auc"] == res2[0]["roc_auc"]
