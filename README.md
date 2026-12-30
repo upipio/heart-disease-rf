@@ -36,14 +36,14 @@ pixi run reproduce
 
 GitHub Actions (`.github/workflows/reproduce.yml`) runs `pixi install --locked`, `pixi run reproduce`, `sha256sum -c metadata/checksums.sha256`, and `cffconvert --validate` on every push and pull request.
 
-- **Docker:** `containers/Dockerfile` defines a two-stage Linux container built from `pixi.lock` (`docker build --platform linux/amd64 -f containers/Dockerfile -t heart-disease-rf:0.1.0 .`).
+- **Docker:** `containers/Dockerfile` defines a two-stage Linux container built from `pixi.lock` (`docker build --platform linux/amd64 -f containers/Dockerfile -t heart-disease-rf:1.1.1 .`).
 - **Conda export:** `envs/environment.yml` lists the environment for Conda or Mamba users.
 
 ## Hardware
 
 Measured on 2026-12-30 (WSL2 Ubuntu on AMD Ryzen 7 5800X, CPU only, no GPU required):
 - Runtime: under 25 seconds for `pixi run reproduce` once the environment is installed.
-- Disk space: `1.5 MB` raw dataset (`data/raw`), `504 KB` generated metrics and plots (`results`), `2.7 MB` HTML report (`reports/report.html`), and `2.2 GB` for `.pixi/envs/default`.
+- Disk space: `1.5 MB` raw dataset (`data/raw`), `484 KB` generated metrics and plots (`results`), `2.6 MB` HTML report (`reports/report.html`), and `2.2 GB` for `.pixi/envs/default`.
 - Memory: under 1 GB RAM.
 
 ## Outputs
@@ -75,7 +75,7 @@ See [`docs/structure.md`](docs/structure.md) for the directory layout and [`docs
 
 See [`CITATION.cff`](CITATION.cff) or use the "Cite this repository" button on GitHub:
 
-> Paundra, L. (2026). *Heart Disease Risk Classification with Random Forest* (v1.1.0). GitHub: <https://github.com/upipio/heart-disease-rf>
+> Paundra, L. (2026). *Heart Disease Risk Classification with Random Forest* (v1.1.1). GitHub: <https://github.com/upipio/heart-disease-rf>
 
 ## License
 

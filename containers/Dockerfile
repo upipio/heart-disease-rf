@@ -1,6 +1,6 @@
 # Two-stage container built from pixi.lock.
-# Build: docker build --platform linux/amd64 -f containers/Dockerfile -t heart-disease-rf:0.1.0 .
-# Run:   docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work heart-disease-rf:0.1.0 bash -c "python scripts/download_data.py && python scripts/run_experiments.py && python scripts/render_report.py"
+# Build: docker build --platform linux/amd64 -f containers/Dockerfile -t heart-disease-rf:1.1.1 .
+# Run:   docker run --rm --platform linux/amd64 -v "$PWD":/work -w /work heart-disease-rf:1.1.1 bash -c "python scripts/download_data.py && python scripts/run_experiments.py && python scripts/render_report.py"
 
 FROM ghcr.io/prefix-dev/pixi:0.87.0 AS build
 WORKDIR /app
