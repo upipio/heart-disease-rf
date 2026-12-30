@@ -1,7 +1,5 @@
 # heart-disease-rf
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25777390.svg)](https://doi.org/10.5281/zenodo.25777390)
-
 Heart disease risk classification using Random Forest (`rf`) alongside Logistic Regression, KNN, and XGBoost on the Kaggle [`oktayrdeki/heart-disease`](https://www.kaggle.com/datasets/oktayrdeki/heart-disease) dataset (`10,000` rows, `21` columns, 80% `No` / 20% `Yes`).
 
 This project tests two questions on an imbalanced clinical table:
@@ -77,7 +75,7 @@ See [`docs/structure.md`](docs/structure.md) for the directory layout and [`docs
 
 See [`CITATION.cff`](CITATION.cff) or use the "Cite this repository" button on GitHub:
 
-> Paundra, L. (2026). *Heart Disease Risk Classification with Random Forest* (v1.1.0). Zenodo. <https://doi.org/10.5281/zenodo.25777390>
+> Paundra, L. (2026). *Heart Disease Risk Classification with Random Forest* (v1.1.0). GitHub: <https://github.com/upipio/heart-disease-rf>
 
 ## License
 

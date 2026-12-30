@@ -11,7 +11,6 @@ authors:
 repository-code: "https://github.com/upipio/heart-disease-rf"
 license: MIT
 version: 1.1.0
-doi: "10.5281/zenodo.25777390"
 date-released: "2026-12-30"
 keywords:
   - reproducibility
