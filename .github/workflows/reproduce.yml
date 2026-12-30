@@ -1,0 +1,45 @@
+name: Reproduce
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Pixi
+        run: |
+          curl -fsSL https://pixi.sh/install.sh | sh
+          echo "$HOME/.pixi/bin" >> "$GITHUB_PATH"
+
+      - name: Install locked environment
+        run: pixi install --locked
+
+      - name: Validate CITATION.cff
+        run: pixi exec cffconvert --validate -i CITATION.cff
+
+      - name: Reproduce full pipeline from raw data to report
+        run: pixi run reproduce
+
+      - name: Verify raw data checksums
+        run: sha256sum -c metadata/checksums.sha256
+
+      - name: Check that reproduce modified no tracked files
+        run: git diff --exit-code
+
+      - name: Upload rendered report and metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: heart-disease-rf-outputs
+          retention-days: 7
+          path: |
+            reports/report.html
+            results/metrics/
+            results/figures/

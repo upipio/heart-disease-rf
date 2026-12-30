@@ -1,0 +1,16 @@
+Name          Version  Build                     Size  Kind   Source
+ipykernel     7.4.0    pyh4a3486f_0        140.69 KiB  conda  https://conda.anaconda.org/conda-forge
+matplotlib    3.11.2   py312h7900ff3_2      14.83 KiB  conda  https://conda.anaconda.org/conda-forge
+nbclient      0.11.0   pyhcf101f3_1         29.27 KiB  conda  https://conda.anaconda.org/conda-forge
+nbformat      5.11.1   pyhcf101f3_0        105.22 KiB  conda  https://conda.anaconda.org/conda-forge
+numpy         2.5.5    py312he827f4e_1       8.83 MiB  conda  https://conda.anaconda.org/conda-forge
+pandas        3.1.2    np2py312h91ec553_1   16.14 MiB  conda  https://conda.anaconda.org/conda-forge
+pytest        9.2.0    pyhc364b38_1        319.03 KiB  conda  https://conda.anaconda.org/conda-forge
+python        3.12.16  h5f976f7_0_cpython   21.93 MiB  conda  https://conda.anaconda.org/conda-forge
+pyyaml        6.0.5    py312h8b7ec3f_0     222.32 KiB  conda  https://conda.anaconda.org/conda-forge
+quarto        1.11.10  h23e621e_0           23.69 MiB  conda  https://conda.anaconda.org/conda-forge
+scikit-learn  1.10.0   np2py312h91ec553_0    9.94 MiB  conda  https://conda.anaconda.org/conda-forge
+scipy         1.18.1   py312he827f4e_5      17.03 MiB  conda  https://conda.anaconda.org/conda-forge
+seaborn       0.13.2   hd8ed1ab_3            6.71 KiB  conda  https://conda.anaconda.org/conda-forge
+tabulate      0.10.0   pyhcf101f3_0         42.93 KiB  conda  https://conda.anaconda.org/conda-forge
+xgboost       3.4.2    cpu_pyhb39878e_3     15.27 KiB  conda  https://conda.anaconda.org/conda-forge

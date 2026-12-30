@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this repository, please cite it as below."
+title: "Heart Disease Risk Classification with Random Forest"
+abstract: "Reproducible comparison of Random Forest and tabular classifiers on the Kaggle Heart Disease dataset (oktayrdeki/heart-disease), measuring the impact of pre-split oversampling against leak-free pipelines."
+type: software
+authors:
+  - given-names: "Luthfi"
+    alias: "upipio"
+    email: "luthfipaundra01@gmail.com"
+repository-code: "https://github.com/upipio/heart-disease-rf"
+license: MIT
+version: 0.1.0
+date-released: "2026-12-30"
+keywords:
+  - reproducibility
+  - random-forest
+  - machine-learning
+  - data-leakage
+  - heart-disease
+references:
+  - type: article
+    title: "Leakage and the reproducibility crisis in machine-learning-based science"
+    authors:
+      - family-names: "Kapoor"
+        given-names: "Sayash"
+      - family-names: "Narayanan"
+        given-names: "Arvind"
+    journal: "Patterns"
+    volume: 4
+    year: 2023
+    doi: "10.1016/j.patter.2023.100804"
