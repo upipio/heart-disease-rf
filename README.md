@@ -1,5 +1,7 @@
 # heart-disease-rf
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25775535.svg)](https://doi.org/10.5281/zenodo.25775535)
+
 Heart disease risk classification using Random Forest (`rf`) alongside Logistic Regression, KNN, and XGBoost on the Kaggle [`oktayrdeki/heart-disease`](https://www.kaggle.com/datasets/oktayrdeki/heart-disease) dataset (`10,000` rows, `21` columns, 80% `No` / 20% `Yes`).
 
 I set up this project to compare two things on an imbalanced clinical table:
