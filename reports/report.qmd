@@ -23,9 +23,8 @@ jupyter: python3
 ```{python}
 #| tags: [parameters]
 # Override without editing the report:
-#   pixi run quarto render reports/report.qmd -P metrics_dir:results/metrics -P figures_dir:results/figures
+#   pixi run quarto render reports/report.qmd -P metrics_dir:results/metrics
 metrics_dir = "results/metrics"
-figures_dir = "results/figures"
 ```
 
 ```{python}
@@ -85,7 +84,7 @@ display(Markdown(text))
 prov = rf"""
 - Source: Kaggle `oktayrdeki/heart-disease` [@kaggle_heart], fetched by `scripts/download_data.py`, checked against `metadata/checksums.sha256`, and set read-only (`0444`).
 - SHA-256: `{ds['sha256']}`
-- Size: {ds['n_rows']:,} rows and {ds['n_cols']} columns (9 numeric clinical/lifestyle measures, 7 binary nominal columns, 3 ordinal columns, `Alcohol Consumption` with {ds['alcohol_missing_count']:,} missing values, and the binary target `Heart Disease Status`).
+- Size: {ds['n_rows']:,} rows and {ds['n_cols']} columns (9 numeric clinical/lifestyle measures, 7 binary nominal columns, 3 ordinal columns, `Alcohol Consumption`, and the binary target `Heart Disease Status`). In `Alcohol Consumption`, `pandas.read_csv()` parses literal `"None"` entries as `NaN` alongside true missing rows, yielding {ds['alcohol_missing_count']:,} `NaN` entries that the clean pipeline maps back to the `"None"` level.
 - Class balance: {ds['negative_count']:,} `No` (80.0%) and {ds['positive_count']:,} `Yes` (20.0%).
 """
 display(Markdown(prov))
@@ -95,8 +94,8 @@ display(Markdown(prov))
 
 Every seed, split ratio, CV fold count, feature list, and model setting is stored in `config/config.yaml`.
 
-- **Pre-split oversampling setup (`presplit_oversampling`):** Drops missing values in all columns except `Alcohol Consumption`, encodes and imputes on the full table, oversamples the minority class (`Yes`) with replacement to match `No`, and then runs a 70/30 stratified split. This setup measures how much duplicate row overlap inflates Random Forest metrics.
-- **Clean split setup (`clean_split`):** Runs an 80/20 stratified split first (`random_state=42`). Imputation, scaling, one-hot encoding, and ordinal encoding (`Low < Medium < High`; missing `Alcohol Consumption` mapped to `"None"` below `"Low"`) sit inside a scikit-learn `ColumnTransformer` + `Pipeline` fit only on `X_train`. Each of the nine models is evaluated with 5-fold stratified CV on `X_train` and tested once on `X_test`. For the train-only oversampled Random Forest, oversampling runs inside each training fold only.
+- **Pre-split oversampling setup (`presplit_oversampling`):** Drops missing values in all columns except `Alcohol Consumption`, encodes and imputes on the full table, oversamples the minority class (`Yes`) with replacement to match `No`, and then runs a 70/30 stratified split. This setup measures how much duplicate row overlap (leakage category `[L1.2]` in @kapoor2023) inflates Random Forest metrics.
+- **Clean split setup (`clean_split`):** Runs an 80/20 stratified split first (`random_state=42`). Imputation, scaling, one-hot encoding, and ordinal encoding (`Low < Medium < High`; `Alcohol Consumption` `NaN` mapped to `"None"` below `"Low"`) sit inside a scikit-learn `ColumnTransformer` + `Pipeline` fit only on `X_train`. Each of the nine models is evaluated with 5-fold stratified CV on `X_train` and tested once on `X_test`. For the train-only oversampled Random Forest, oversampling runs inside each training fold only.
 - **Feature statistics:** Every numeric column is scored by symmetric univariate ROC-AUC and $|r|$ against the binary target. Every categorical column is tested with a $\chi^2$ contingency test and Cramér's V.
 
 ## Results
@@ -106,7 +105,7 @@ Every seed, split ratio, CV fold count, feature list, and model setting is store
 ```{python}
 #| label: tbl-overlap
 #| tbl-cap: "Exact feature-row overlap between training and test splits."
-pd.DataFrame(
+overlap_tbl = pd.DataFrame(
     [
         {
             "Setup": "Pre-Split Oversampling",
@@ -114,7 +113,7 @@ pd.DataFrame(
             "Test Rows": pre["n_test"],
             "Positive Test Rows": pre["n_positive_test"],
             "Shared Test Rows": pre["overlap_test_rows"],
-            "Shared Positive Test (%)": round(pre["overlap_positive_test_pct"], 2),
+            "Shared Positive Test (%)": f"{pre['overlap_positive_test_pct']:.2f}",
         },
         {
             "Setup": "Clean 80/20 Split",
@@ -122,10 +121,11 @@ pd.DataFrame(
             "Test Rows": cln["n_test"],
             "Positive Test Rows": cln["n_positive_test"],
             "Shared Test Rows": cln["overlap_test_rows"],
-            "Shared Positive Test (%)": round(cln["overlap_positive_test_pct"], 2),
+            "Shared Positive Test (%)": f"{cln['overlap_positive_test_pct']:.2f}",
         },
     ]
 )
+display(Markdown(overlap_tbl.to_markdown(index=False)))
 ```
 
 ![Random Forest scores under pre-split oversampling compared against clean pipelines and a majority-class Dummy baseline.](../results/figures/fig1_oversampling_effect.png){#fig-oversampling fig-alt="Grouped bar chart comparing Accuracy, Balanced Accuracy, F1 for class Yes, and ROC-AUC across five models. Pre-split oversampled Random Forest reaches about 0.97 on all four metrics. All clean Random Forest variants and the Dummy baseline sit near 0.80 accuracy, 0.50 balanced accuracy, 0.50 ROC-AUC, and near-zero F1 for class Yes." width=95%}
@@ -134,7 +134,11 @@ pd.DataFrame(
 
 ```{python}
 #| label: tbl-benchmark
-#| tbl-cap: "Hold-out test metrics and 5-fold stratified CV ROC-AUC for all tested models."
+#| tbl-cap: "Hold-out test metrics and 5-fold stratified CV ROC-AUC (mean ± SD) for all tested models."
+setup_labels = {
+    "presplit_oversampling": "Pre-Split Oversampling",
+    "clean_split": "Clean 80/20 Split",
+}
 tbl = results_df[
     [
         "experiment",
@@ -147,9 +151,13 @@ tbl = results_df[
         "roc_auc",
         "pr_auc",
         "mcc",
-        "cv_roc_auc_mean",
     ]
 ].copy()
+tbl["experiment"] = tbl["experiment"].map(setup_labels)
+tbl["cv_auc"] = [
+    "-" if pd.isna(m) else f"{m:.4f} ± {s:.4f}"
+    for m, s in zip(results_df["cv_roc_auc_mean"], results_df["cv_roc_auc_std"])
+]
 tbl.columns = [
     "Setup",
     "Model",
@@ -163,9 +171,9 @@ tbl.columns = [
     "MCC",
     "5-Fold CV AUC",
 ]
-for c in tbl.columns[2:]:
-    tbl[c] = tbl[c].map(lambda v: "-" if pd.isna(v) else f"{v:.4f}")
-tbl
+for c in tbl.columns[2:-1]:
+    tbl[c] = tbl[c].map(lambda v: f"{v:.4f}")
+display(Markdown(tbl.to_markdown(index=False)))
 ```
 
 ![Hold-out Accuracy, Balanced Accuracy, ROC-AUC, and positive Recall across the nine clean-split classifiers.](../results/figures/fig2_model_comparison.png){#fig-benchmark fig-alt="Two side-by-side horizontal bar charts for nine classifiers on the clean split. On the left, default models cluster near 0.80 accuracy while balanced models score lower, and balanced accuracy stays close to 0.50 for every model. On the right, test ROC-AUC clusters around 0.50 for all models, while positive recall is zero for default models." width=98%}
@@ -185,7 +193,9 @@ num_df = stats_df[stats_df["type"] == "numeric"][
     ["feature", "missing_count", "univariate_auc", "abs_effect", "extra_stat"]
 ].copy()
 num_df.columns = ["Feature", "Missing", "Univariate ROC-AUC", "|Pearson r|", "Skewness"]
-num_df.round(4)
+for c in ["Univariate ROC-AUC", "|Pearson r|", "Skewness"]:
+    num_df[c] = num_df[c].map(lambda v: f"{v:.4f}")
+display(Markdown(num_df.to_markdown(index=False)))
 ```
 
 ```{python}
@@ -195,25 +205,29 @@ cat_df = stats_df[stats_df["type"] == "categorical"][
     ["feature", "missing_count", "abs_effect", "p_value", "extra_stat"]
 ].copy()
 cat_df.columns = ["Feature", "Missing", "Cramér's V", "Chi-Square p-value", "Max Positive-Rate Spread"]
-cat_df.round(4)
+for c in ["Cramér's V", "Chi-Square p-value", "Max Positive-Rate Spread"]:
+    cat_df[c] = cat_df[c].map(lambda v: f"{v:.4f}")
+display(Markdown(cat_df.to_markdown(index=False)))
 ```
 
 ## Conclusions
 
-1. Oversampling before `train_test_split` copies nearly 95% of positive test samples into the training set. Random Forest memorizes those rows and jumps to `97.44%` accuracy even when no real signal exists.
-2. On an 80/20 target, raw accuracy alone hides a broken classifier. Default Random Forest, Logistic Regression, and XGBoost all hit `~80.0%` accuracy by predicting `"No"` for every patient (`0%` recall on `Yes`).
-3. Checking univariate ROC-AUC and Cramér's V early shows that `oktayrdeki/heart-disease` behaves like synthetic noise, so further model tuning on this table will not produce a clinically useful predictor.
-
-## AI Usage Statement
-
-Gemini was used as a support tool for initial repository scaffolding, Pixi and GitHub Actions setup, test drafting, and English wording edits. I ran, checked, and verified all code, tests, experimental outputs, and interpretations in this report and take full responsibility for its contents.
+```{python}
+#| label: conclusions-text
+concl = rf"""
+1. Oversampling before `train_test_split` copies **{pre['overlap_positive_test_pct']:.2f}%** of positive test samples into the training set. Random Forest memorizes those duplicated rows and reaches **{presplit_tuned['accuracy']*100:.2f}%** accuracy even without generalizable signal.
+2. On an 80/20 target, raw accuracy alone hides a non-informative classifier. Default Random Forest, Logistic Regression, and XGBoost all sit near **{clean_rf['accuracy']*100:.2f}%** accuracy by predicting `"No"` for every patient (`{clean_rf['recall_yes']*100:.1f}%` recall on `Yes`).
+3. Both univariate tests (`ROC-AUC <= {summary['max_numeric_univariate_auc']:.4f}`, `Cramér's V <= {summary['max_categorical_cramers_v']:.4f}`) and non-linear clean-split models (Random Forest, XGBoost, and KNN all staying within `ROC-AUC {clean_sub['roc_auc'].min():.4f}–{clean_sub['roc_auc'].max():.4f}`) indicate that `oktayrdeki/heart-disease` behaves like uninformative noise, so further model tuning on this table will not produce a clinically useful predictor.
+"""
+display(Markdown(concl))
+```
 
 ## Software Versions
 
 ```{python}
 #| label: tbl-versions
 #| tbl-cap: "Core packages used to build this report (full lockfile in `pixi.lock`)."
-pd.DataFrame(
+ver_df = pd.DataFrame(
     [
         {"Package": "Python", "Version": sys.version.split()[0]},
         {"Package": "numpy", "Version": np.__version__},
@@ -225,6 +239,7 @@ pd.DataFrame(
         {"Package": "seaborn", "Version": seaborn.__version__},
     ]
 )
+display(Markdown(ver_df.to_markdown(index=False)))
 ```
 
 ## References
